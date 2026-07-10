@@ -1,0 +1,6 @@
+{
+  "name": "ICSE Grade 1 Math Interactive Learning",
+  "description": "An interactive and engaging web application designed for Grade 1 ICSE students to learn mathematics through hands-on games, visual lessons, Indian currency exercises, and a server-side Gemini-powered AI Math Coach Gigi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
