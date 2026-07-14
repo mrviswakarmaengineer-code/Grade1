@@ -6,6 +6,19 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+/* Make font sizes larger on mobile screens so grade 1 kids can read them easily */
+@media (max-width: 768px) {
+  html {
+    font-size: 18.5px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  html {
+    font-size: 19.5px !important;
+  }
+}
+
 /* Custom print media queries to ensure the worksheet prints beautifully */
 @media print {
   body {
@@ -14,7 +27,7 @@
   }
   
   /* Hide interactive page elements when printing */
-  #app-root-container, #gigi-coach-container, #worksheet-generator-container, button, header, nav, select, .print\:hidden {
+  #app-root-container, #sidharth-coach-container, #worksheet-generator-container, button, header, nav, select, .print\:hidden {
     display: none !important;
   }
   

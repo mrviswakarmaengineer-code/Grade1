@@ -18,6 +18,8 @@ import {
 
 interface InteractiveLessonsProps {
   onScoreUpdate: (score: number) => void;
+  initialLesson?: "spellings" | "clock";
+  hideSelector?: boolean;
 }
 
 // Number Spelling Database
@@ -50,17 +52,21 @@ const SPELLING_QUIZ_ITEMS = [
 const CLOCK_ROUTINES = [
   { hour: 6, routine: "Waking Up", desc: "Aarav wakes up, brushes his teeth, and drinks warm milk! 🥛" },
   { hour: 8, routine: "Going to School", desc: "Meera puts on her uniform and boards the school bus! 🚌" },
-  { hour: 10, routine: "Math Class", desc: "Gigi teaches Tens and Ones sticks using the black board! 📐" },
+  { hour: 10, routine: "Math Class", desc: "Sidharth teaches Tens and Ones sticks using the black board! 📐" },
   { hour: 1, routine: "Yummy Lunchbox", desc: "Time to eat tasty chapati and potato subji with friends! 🍱" },
   { hour: 3, routine: "Home Time", desc: "Ring-ring! School ends! Let's read a fun comic story! 📖" },
   { hour: 5, routine: "Cricket Playtime", desc: "Aarav and Kabir hit a boundary in the colony park! 🏏" },
   { hour: 6, routine: "Study & Homework", desc: "Time to practice writing number spellings from 1 to 50! ✏️" },
   { hour: 8, routine: "Family Dinner", desc: "Sitting together with Mum and Dad to eat delicious dal and rice! 🍛" },
-  { hour: 9, routine: "Cozy Bedtime", desc: "Gigi says: 'Off to sleep, my clever little mathematician!' 😴" }
+  { hour: 9, routine: "Cozy Bedtime", desc: "Sidharth says: 'Off to sleep, my clever little mathematician!' 😴" }
 ];
 
-export default function InteractiveLessons({ onScoreUpdate }: InteractiveLessonsProps) {
-  const [activeLesson, setActiveLesson] = useState<"spellings" | "clock">("spellings");
+export default function InteractiveLessons({ onScoreUpdate, initialLesson = "spellings", hideSelector = false }: InteractiveLessonsProps) {
+  const [activeLesson, setActiveLesson] = useState<"spellings" | "clock">(initialLesson);
+
+  React.useEffect(() => {
+    setActiveLesson(initialLesson);
+  }, [initialLesson]);
 
   // Spellings Lesson state
   const [selectedNum, setSelectedNum] = useState<number>(1);
@@ -71,9 +77,30 @@ export default function InteractiveLessons({ onScoreUpdate }: InteractiveLessons
 
   // Clock Lesson state
   const [lessonHour, setLessonHour] = useState<number>(8); // Slider hour (1 to 12)
+  const [lessonMinute, setLessonMinute] = useState<number>(0); // Slider minute (0 to 55)
   const [quizHour, setQuizHour] = useState<number>(4);
+  const [quizMinute, setQuizMinute] = useState<number>(0);
+  const [quizOptions, setQuizOptions] = useState<string[]>([]);
   const [quizTimeSelected, setQuizTimeSelected] = useState<string | null>(null);
   const [isClockQuizCorrect, setIsClockQuizCorrect] = useState<boolean | null>(null);
+
+  // Helper to format time as dynamic options
+  const formatTimeOption = (hr: number, min: number) => {
+    const minStr = min.toString().padStart(2, "0");
+    if (min === 0) return `${hr}:00 (${hr} o'clock)`;
+    if (min === 15) return `${hr}:15 (Quarter past ${hr})`;
+    if (min === 30) return `${hr}:30 (Half past ${hr})`;
+    if (min === 45) return `${hr}:45 (Quarter to ${hr === 12 ? 1 : hr + 1})`;
+    return `${hr}:${minStr}`;
+  };
+
+  const getFriendlyTimeText = (hr: number, min: number) => {
+    if (min === 0) return `${hr} o'clock`;
+    if (min === 15) return `Quarter past ${hr}`;
+    if (min === 30) return `Half past ${hr}`;
+    if (min === 45) return `Quarter to ${hr === 12 ? 1 : hr + 1}`;
+    return `${min} minutes past ${hr}`;
+  };
 
   // Initialize Spelling Quiz Question
   const initSpellingQuestion = (index: number) => {
@@ -87,6 +114,11 @@ export default function InteractiveLessons({ onScoreUpdate }: InteractiveLessons
   React.useEffect(() => {
     initSpellingQuestion(spellingQuizIndex);
   }, [spellingQuizIndex]);
+
+  // Initial Clock Quiz generation
+  React.useEffect(() => {
+    generateClockQuiz(4, 0);
+  }, []);
 
   // Handle spelling select
   const handleSpellingSubmit = (answer: string) => {
@@ -110,14 +142,14 @@ export default function InteractiveLessons({ onScoreUpdate }: InteractiveLessons
   // Clock Slider interactive details finder
   const currentRoutine = CLOCK_ROUTINES.find(r => r.hour === lessonHour) || {
     routine: "Math Learning Time",
-    desc: "Gigi is practicing counting and writing with you! 🦉"
+    desc: "Sidharth is practicing counting and writing with you! 🦉"
   };
 
   // Check clock quiz
   const handleClockQuizSubmit = (ans: string) => {
     if (isClockQuizCorrect !== null) return;
     setQuizTimeSelected(ans);
-    const correctLabel = `${quizHour} o'clock`;
+    const correctLabel = formatTimeOption(quizHour, quizMinute);
     if (ans === correctLabel) {
       setIsClockQuizCorrect(true);
       onScoreUpdate(10);
@@ -126,52 +158,59 @@ export default function InteractiveLessons({ onScoreUpdate }: InteractiveLessons
     }
   };
 
-  const generateClockQuiz = () => {
-    const nextHour = Math.floor(Math.random() * 12) + 1;
+  const generateClockQuiz = (targetHour?: number, targetMinute?: number) => {
+    const nextHour = targetHour !== undefined ? targetHour : Math.floor(Math.random() * 12) + 1;
+    const minutesPool = [0, 15, 30, 45];
+    const nextMinute = targetMinute !== undefined ? targetMinute : minutesPool[Math.floor(Math.random() * minutesPool.length)];
     setQuizHour(nextHour);
+    setQuizMinute(nextMinute);
     setQuizTimeSelected(null);
     setIsClockQuizCorrect(null);
+
+    const correctLabel = formatTimeOption(nextHour, nextMinute);
+    const options = [correctLabel];
+    while (options.length < 3) {
+      const h = Math.floor(Math.random() * 12) + 1;
+      const m = minutesPool[Math.floor(Math.random() * minutesPool.length)];
+      const opt = formatTimeOption(h, m);
+      if (!options.includes(opt)) {
+        options.push(opt);
+      }
+    }
+    setQuizOptions(options.sort(() => Math.random() - 0.5));
   };
 
   return (
     <div className="bg-white rounded-3xl border-4 border-slate-200 p-6 shadow-xl space-y-6" id="interactive-lessons-container">
-      {/* Tab Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-slate-100 pb-4">
-        <div>
-          <h2 className="text-2xl font-black text-slate-800 flex items-center gap-2 font-sans">
-            <span className="text-3xl">📖</span> Gigi's Interactive School Book
-          </h2>
-          <p className="text-sm text-gray-500 font-sans">Fun interactive slides and training to study clock reading and number names</p>
-        </div>
-      </div>
-
       {/* Lesson Navigation Selector */}
-      <div className="flex gap-2 bg-slate-100 p-1 rounded-2xl">
-        <button
-          onClick={() => setActiveLesson("spellings")}
-          className={`flex-1 py-3 px-4 rounded-xl font-black text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ${
-            activeLesson === "spellings"
-              ? "bg-amber-400 text-amber-950 shadow-sm"
-              : "text-slate-600 hover:bg-slate-200/50"
-          }`}
-          id="btn-lesson-spellings"
-        >
-          <span>✏️</span>
-          <span>Number Spellings (1-50)</span>
-        </button>
-        <button
-          onClick={() => setActiveLesson("clock")}
-          className={`flex-1 py-3 px-4 rounded-xl font-black text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ${
-            activeLesson === "clock"
-              ? "bg-rose-400 text-rose-950 shadow-sm"
-              : "text-slate-600 hover:bg-slate-200/50"
-          }`}
-          id="btn-lesson-clock"
-        >
-          <span>⏰</span>
-          <span>Clock Reading (O'clock)</span>
-        </button>
-      </div>
+      {!hideSelector && (
+        <div className="flex flex-col sm:flex-row gap-2 bg-slate-100 p-1.5 sm:p-1 rounded-2xl">
+          <button
+            onClick={() => setActiveLesson("spellings")}
+            className={`flex-1 py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer text-center ${
+              activeLesson === "spellings"
+                ? "bg-amber-400 text-amber-950 shadow-sm"
+                : "text-slate-600 hover:bg-slate-200/50"
+            }`}
+            id="btn-lesson-spellings"
+          >
+            <span>✏️</span>
+            <span>Number Spellings (1-50)</span>
+          </button>
+          <button
+            onClick={() => setActiveLesson("clock")}
+            className={`flex-1 py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer text-center ${
+              activeLesson === "clock"
+                ? "bg-rose-400 text-rose-950 shadow-sm"
+                : "text-slate-600 hover:bg-slate-200/50"
+            }`}
+            id="btn-lesson-clock"
+          >
+            <span>⏰</span>
+            <span>Clock Reading (O'clock)</span>
+          </button>
+        </div>
+      )}
 
       {activeLesson === "spellings" ? (
         // Number names and spellings layout
@@ -335,18 +374,18 @@ export default function InteractiveLessons({ onScoreUpdate }: InteractiveLessons
           <div className="bg-gradient-to-br from-rose-50 to-pink-50 rounded-2xl border-2 border-rose-200 p-5 space-y-4">
             <div className="flex items-center gap-2 text-rose-900 font-extrabold text-sm uppercase tracking-wider font-mono">
               <Clock className="w-4 h-4" />
-              <span>Interactive Dial: Teach Me the Hours</span>
+              <span>Interactive Dial: Teach Me the Hands</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
               {/* Teaching clock */}
               <div className="md:col-span-5 flex flex-col items-center">
-                <div className="relative w-36 h-36 bg-white rounded-full border-4 border-rose-400 flex items-center justify-center shadow-md">
+                <div className="relative w-40 h-40 bg-white rounded-full border-4 border-rose-400 flex items-center justify-center shadow-md">
                   {/* Clock numbers */}
                   {[12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((num, idx) => {
                     const angle = (idx * 30) * (Math.PI / 180);
-                    const x = 45 * Math.sin(angle);
-                    const y = -45 * Math.cos(angle);
+                    const x = 52 * Math.sin(angle);
+                    const y = -52 * Math.cos(angle);
                     return (
                       <span
                         key={num}
@@ -358,36 +397,68 @@ export default function InteractiveLessons({ onScoreUpdate }: InteractiveLessons
                     );
                   })}
                   {/* Center pin */}
-                  <div className="absolute w-3 h-3 bg-rose-700 rounded-full z-20 shadow-xs" />
-                  {/* Big minute hand pointing to 12 */}
-                  <div className="absolute w-1 h-12 bg-gray-700 origin-bottom bottom-[68px] rounded-full z-10" />
+                  <div className="absolute w-3.5 h-3.5 bg-rose-700 rounded-full z-20 shadow-xs" />
+                  {/* Big minute hand pointing dynamically */}
+                  <div 
+                    className="absolute w-1 h-14 bg-slate-700 origin-bottom bottom-[80px] rounded-full z-10 transition-transform duration-300"
+                    style={{ transform: `rotate(${lessonMinute * 6}deg)` }}
+                  />
                   {/* Small hour hand rotating */}
                   <div
-                    className="absolute w-1.5 h-8 bg-rose-600 origin-bottom bottom-[68px] rounded-full z-15 transition-transform duration-300"
-                    style={{ transform: `rotate(${lessonHour * 30}deg)` }}
+                    className="absolute w-1.5 h-9 bg-rose-600 origin-bottom bottom-[80px] rounded-full z-15 transition-transform duration-300"
+                    style={{ transform: `rotate(${(lessonHour * 30) + (lessonMinute * 0.5)}deg)` }}
                   />
                 </div>
               </div>
 
-              {/* Slider and Schedule descriptions */}
-              <div className="md:col-span-7 bg-white p-4 rounded-xl border border-rose-200 shadow-xs space-y-3">
-                <div className="space-y-1">
-                  <label className="block text-xs text-gray-400 font-bold uppercase tracking-wider font-mono">Set the clock hour:</label>
-                  <div className="flex items-center gap-3">
+              {/* Sliders and Descriptions */}
+              <div className="md:col-span-7 bg-white p-4 rounded-xl border border-rose-200 shadow-xs space-y-4">
+                <div className="space-y-3">
+                  {/* Hour Slider */}
+                  <div className="space-y-1">
+                    <div className="flex justify-between items-center">
+                      <label className="text-xs text-rose-800 font-bold uppercase tracking-wider font-mono">
+                        🔴 Short Hour Hand:
+                      </label>
+                      <span className="text-sm font-black text-rose-950 font-sans">{lessonHour} o'clock</span>
+                    </div>
                     <input
                       type="range"
                       min="1"
                       max="12"
                       value={lessonHour}
                       onChange={(e) => setLessonHour(parseInt(e.target.value))}
-                      className="flex-1 accent-rose-500 cursor-pointer"
+                      className="w-full accent-rose-500 cursor-pointer"
                     />
-                    <span className="text-xl font-black text-rose-950 font-sans min-w-[70px]">{lessonHour} o'clock</span>
+                  </div>
+
+                  {/* Minute Slider */}
+                  <div className="space-y-1">
+                    <div className="flex justify-between items-center">
+                      <label className="text-xs text-slate-800 font-bold uppercase tracking-wider font-mono">
+                        ⚫ Long Minute Hand:
+                      </label>
+                      <span className="text-sm font-black text-slate-900 font-sans">{lessonMinute} min</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="55"
+                      step="5"
+                      value={lessonMinute}
+                      onChange={(e) => setLessonMinute(parseInt(e.target.value))}
+                      className="w-full accent-slate-600 cursor-pointer"
+                    />
                   </div>
                 </div>
 
+                {/* Combined display text */}
+                <div className="bg-rose-50 border border-rose-100 p-2.5 rounded-lg text-center font-bold text-xs text-rose-950">
+                  🕒 Time: {lessonHour}:{lessonMinute.toString().padStart(2, "0")} ({getFriendlyTimeText(lessonHour, lessonMinute)})
+                </div>
+
                 {/* Lesson context card (Indian school routine context) */}
-                <div className="bg-rose-50/50 p-3 rounded-lg border border-rose-100 space-y-1">
+                <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1">
                   <span className="text-[10px] bg-rose-200 text-rose-800 font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
                     {currentRoutine.routine}
                   </span>
@@ -408,7 +479,7 @@ export default function InteractiveLessons({ onScoreUpdate }: InteractiveLessons
               </div>
               {isClockQuizCorrect !== null && (
                 <button
-                  onClick={generateClockQuiz}
+                  onClick={() => generateClockQuiz()}
                   className="text-xs text-rose-600 font-bold flex items-center gap-0.5 hover:underline"
                 >
                   Next Clock
@@ -419,15 +490,15 @@ export default function InteractiveLessons({ onScoreUpdate }: InteractiveLessons
             <div className="bg-white p-4 rounded-xl border border-slate-200 grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
               {/* Question Clock Canvas */}
               <div className="flex flex-col items-center justify-center p-3 bg-slate-50 rounded-xl border">
-                <div className="relative w-28 h-28 bg-white rounded-full border-4 border-slate-400 flex items-center justify-center">
+                <div className="relative w-32 h-32 bg-white rounded-full border-4 border-slate-400 flex items-center justify-center">
                   {[12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((num, idx) => {
                     const angle = (idx * 30) * (Math.PI / 180);
-                    const x = 36 * Math.sin(angle);
-                    const y = -36 * Math.cos(angle);
+                    const x = 40 * Math.sin(angle);
+                    const y = -40 * Math.cos(angle);
                     return (
                       <span
                         key={num}
-                        className="absolute text-[8px] font-black text-gray-700 font-sans"
+                        className="absolute text-[9px] font-black text-gray-700 font-sans"
                         style={{ transform: `translate(${x}px, ${y}px)` }}
                       >
                         {num}
@@ -435,13 +506,18 @@ export default function InteractiveLessons({ onScoreUpdate }: InteractiveLessons
                     );
                   })}
                   <div className="absolute w-2 h-2 bg-slate-800 rounded-full z-20" />
-                  <div className="absolute w-0.5 h-10 bg-slate-500 origin-bottom bottom-[52px] rounded-full z-10" />
+                  {/* Big minute hand pointing to dynamic quiz minute */}
+                  <div 
+                    className="absolute w-0.5 h-11 bg-slate-500 origin-bottom bottom-[64px] rounded-full z-10"
+                    style={{ transform: `rotate(${quizMinute * 6}deg)` }}
+                  />
+                  {/* Small hour hand pointing to quiz hour */}
                   <div
-                    className="absolute w-1 h-7 bg-rose-500 origin-bottom bottom-[52px] rounded-full z-15"
-                    style={{ transform: `rotate(${quizHour * 30}deg)` }}
+                    className="absolute w-1 h-8 bg-rose-500 origin-bottom bottom-[64px] rounded-full z-15"
+                    style={{ transform: `rotate(${(quizHour * 30) + (quizMinute * 0.5)}deg)` }}
                   />
                 </div>
-                <span className="text-[10px] text-gray-400 font-bold mt-2 font-mono">What hour is showing?</span>
+                <span className="text-[10px] text-gray-400 font-bold mt-2 font-mono">What time is showing?</span>
               </div>
 
               {/* Multiple Choice Answers */}
@@ -451,15 +527,15 @@ export default function InteractiveLessons({ onScoreUpdate }: InteractiveLessons
                     isClockQuizCorrect ? "bg-green-50 text-green-800" : "bg-red-50 text-red-800"
                   }`}>
                     {isClockQuizCorrect 
-                      ? "Splendid! Correct hour! 🎉 +10 Points" 
-                      : `Oops! It is pointing at the number ${quizHour}, so it is ${quizHour} o'clock.`}
+                      ? "Splendid! Correct time! 🎉 +10 Points" 
+                      : `Oops! The correct time is ${formatTimeOption(quizHour, quizMinute)}.`}
                   </div>
                 )}
 
                 <div className="grid grid-cols-1 gap-2">
-                  {[`${quizHour} o'clock`, `${(quizHour + 2) % 12 || 12} o'clock`, `${(quizHour + 5) % 12 || 12} o'clock`].sort(() => Math.random() - 0.5).map((label, idx) => {
+                  {quizOptions.map((label, idx) => {
                     const isPicked = quizTimeSelected === label;
-                    const isCorrectOption = label === `${quizHour} o'clock`;
+                    const isCorrectOption = label === formatTimeOption(quizHour, quizMinute);
 
                     let optionStyle = "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800";
                     if (quizTimeSelected !== null) {

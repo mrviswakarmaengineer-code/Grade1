@@ -16,7 +16,7 @@ export default function GigiCoach() {
     {
       id: "welcome",
       role: "model",
-      text: "Hoo-hoo! Hello there, little math champion! 🦉 I am Gigi, your friendly math coach! Ask me any question, or tap one of the colorful buttons below, and we can solve it together!",
+      text: "Hoo-hoo! Hello there, little math champion! 🦉 I am Sidharth, your friendly math coach! Ask me any question, or tap one of the colorful buttons below, and we can solve it together!",
       timestamp: new Date()
     }
   ]);
@@ -74,7 +74,7 @@ export default function GigiCoach() {
         };
         setMessages(prev => [...prev, gigiMsg]);
       } else {
-        throw new Error(data.error || "Gigi is taking a little rest.");
+        throw new Error(data.error || "Sidharth is taking a little rest.");
       }
     } catch (err: any) {
       const errorMsg: ChatMessage = {
@@ -101,8 +101,8 @@ export default function GigiCoach() {
   };
 
   return (
-    <div className="bg-gradient-to-b from-amber-50 to-orange-50 rounded-3xl border-4 border-amber-300 shadow-xl overflow-hidden flex flex-col h-[520px]" id="gigi-coach-container">
-      {/* Gigi Header */}
+    <div className="bg-gradient-to-b from-amber-50 to-orange-50 rounded-3xl border-4 border-amber-300 shadow-xl overflow-hidden flex flex-col h-[520px]" id="sidharth-coach-container">
+      {/* Sidharth Header */}
       <div className="bg-amber-400 p-4 border-b-4 border-amber-500 flex items-center justify-between shadow-md">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center text-3xl shadow-md animate-bounce border-2 border-amber-300">
@@ -110,7 +110,7 @@ export default function GigiCoach() {
           </div>
           <div>
             <h3 className="font-black text-amber-950 font-sans flex items-center gap-1.5">
-              <span>Gigi the Math Owl</span>
+              <span>Sidharth the Math Owl</span>
               <span className="bg-amber-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">AI Coach</span>
             </h3>
             <p className="text-xs text-amber-900/80 font-bold font-sans">Always ready to guide, never spoils the answer! 🌟</p>
@@ -121,7 +121,7 @@ export default function GigiCoach() {
           onClick={handleResetChat}
           className="p-2 bg-amber-500 hover:bg-amber-600 rounded-full text-white shadow-sm border border-amber-600 cursor-pointer transition-colors"
           title="Reset Conversation"
-          id="btn-gigi-reset"
+          id="btn-sidharth-reset"
         >
           <RefreshCw className="w-4 h-4" />
         </button>
@@ -167,7 +167,7 @@ export default function GigiCoach() {
               <span className="animate-bounce">●</span>
               <span className="animate-bounce [animation-delay:0.2s]">●</span>
               <span className="animate-bounce [animation-delay:0.4s]">●</span>
-              <span className="text-xs font-semibold text-amber-600 italic font-sans">Gigi is checking her scroll...</span>
+              <span className="text-xs font-semibold text-amber-600 italic font-sans">Sidharth is checking his scroll...</span>
             </div>
           </div>
         )}
@@ -179,7 +179,7 @@ export default function GigiCoach() {
         <div className="px-4 py-2 bg-amber-50/80 border-t border-amber-200/50">
           <p className="text-[10px] font-black uppercase text-amber-800/60 tracking-wider mb-1.5 flex items-center gap-1 font-mono">
             <HelpCircle className="w-3.5 h-3.5" />
-            <span>Tap to Ask Gigi:</span>
+            <span>Tap to Ask Sidharth:</span>
           </p>
           <div className="flex flex-wrap gap-1.5 max-h-[85px] overflow-y-auto pb-1">
             {SUGGESTED_QUESTIONS.map((question, i) => (
@@ -188,7 +188,7 @@ export default function GigiCoach() {
                 onClick={() => handleSendMessage(question)}
                 disabled={loading}
                 className="text-[11px] font-bold text-amber-900 bg-white hover:bg-amber-100 border border-amber-200 px-2.5 py-1.5 rounded-full transition-all cursor-pointer whitespace-nowrap shadow-xs font-sans"
-                id={`btn-gigi-prompt-${i}`}
+                id={`btn-sidharth-prompt-${i}`}
               >
                 {question}
               </button>
@@ -210,7 +210,7 @@ export default function GigiCoach() {
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           disabled={loading}
-          placeholder="Type your question for Coach Gigi here..."
+          placeholder="Type your question for Coach Sidharth here..."
           className="flex-1 border border-gray-200 focus:border-amber-400 focus:ring-1 focus:ring-amber-400 outline-none rounded-xl px-4 py-2.5 text-sm font-sans"
         />
         <button
@@ -221,7 +221,7 @@ export default function GigiCoach() {
               ? "bg-amber-500 hover:bg-amber-600 active:scale-95"
               : "bg-gray-200 text-gray-400 cursor-not-allowed shadow-none"
           }`}
-          id="btn-gigi-send"
+          id="btn-sidharth-send"
         >
           <Send className="w-4 h-4" />
         </button>

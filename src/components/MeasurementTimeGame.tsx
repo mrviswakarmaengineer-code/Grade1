@@ -4,6 +4,7 @@ import { Star, RefreshCw, Sparkles, Clock, Compass, ArrowRight } from "lucide-re
 
 interface MeasurementTimeGameProps {
   onScoreUpdate: (score: number) => void;
+  initialMode?: "time" | "measurement";
 }
 
 interface CompareQuestion {
@@ -90,15 +91,22 @@ const COMPARISON_POOL: CompareQuestion[] = [
   }
 ];
 
-export default function MeasurementTimeGame({ onScoreUpdate }: MeasurementTimeGameProps) {
-  const [gameMode, setGameMode] = useState<"time" | "measurement">("time");
+export default function MeasurementTimeGame({ onScoreUpdate, initialMode = "time" }: MeasurementTimeGameProps) {
+  const [gameMode, setGameMode] = useState<"time" | "measurement">(initialMode);
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
 
+  // Sync gameMode with initialMode prop when it changes
+  useEffect(() => {
+    setGameMode(initialMode);
+  }, [initialMode]);
+
   // Time Mode State
+  const [timeLevel, setTimeLevel] = useState<"hours" | "minutes" | "both">("hours");
   const [clockHour, setClockHour] = useState(3);
-  const [timeOptions, setTimeOptions] = useState<number[]>([]);
-  const [selectedTime, setSelectedTime] = useState<number | null>(null);
+  const [clockMinute, setClockMinute] = useState(0);
+  const [timeOptions, setTimeOptions] = useState<string[]>([]);
+  const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [isTimeCorrect, setIsTimeCorrect] = useState<boolean | null>(null);
 
   // Measurement Mode State
@@ -106,25 +114,81 @@ export default function MeasurementTimeGame({ onScoreUpdate }: MeasurementTimeGa
   const [selectedCompare, setSelectedCompare] = useState<"A" | "B" | null>(null);
   const [isCompareCorrect, setIsCompareCorrect] = useState<boolean | null>(null);
 
-  const [feedback, setFeedback] = useState("Look at the clock! What hour is the small hand pointing to?");
+  const [feedback, setFeedback] = useState("Welcome to clock learning! Let's start with hours first!");
   const [showSparkles, setShowSparkles] = useState(false);
 
+  // Helpers
+  const formatTimeLabel = (hr: number, min: number) => {
+    const minStr = min.toString().padStart(2, "0");
+    return `${hr}:${minStr}`;
+  };
+
+  const getFriendlyText = (hr: number, min: number) => {
+    if (min === 0) return `${hr} o'clock`;
+    if (min === 15) return `Quarter past ${hr}`;
+    if (min === 30) return `Half past ${hr}`;
+    if (min === 45) return `Quarter to ${hr === 12 ? 1 : hr + 1}`;
+    return `${min} minutes past ${hr}`;
+  };
+
   // Initialize Clock
-  const initClockQuestion = () => {
-    const randomHour = Math.floor(Math.random() * 12) + 1; // 1 to 12
-    setClockHour(randomHour);
+  const initClockQuestion = (level = timeLevel) => {
     setSelectedTime(null);
     setIsTimeCorrect(null);
 
-    const options = [randomHour];
-    while (options.length < 4) {
-      const option = Math.floor(Math.random() * 12) + 1;
-      if (!options.includes(option)) {
-        options.push(option);
-      }
+    const randomHour = Math.floor(Math.random() * 12) + 1; // 1 to 12
+    let randomMinute = 0;
+    const minutesPool = [0, 15, 30, 45];
+
+    if (level === "hours") {
+      randomMinute = 0;
+    } else {
+      randomMinute = minutesPool[Math.floor(Math.random() * minutesPool.length)];
     }
-    setTimeOptions(options.sort(() => Math.random() - 0.5));
-    setFeedback("Hoo-hoo! Check the clock hands! The short red hand shows the hour. What time is it?");
+
+    setClockHour(randomHour);
+    setClockMinute(randomMinute);
+
+    if (level === "hours") {
+      // Options are only hour choices ending in :00
+      const correctLabel = `${randomHour}:00`;
+      const options = [correctLabel];
+      while (options.length < 4) {
+        const h = Math.floor(Math.random() * 12) + 1;
+        const label = `${h}:00`;
+        if (!options.includes(label)) {
+          options.push(label);
+        }
+      }
+      setTimeOptions(options.sort(() => Math.random() - 0.5));
+      setFeedback("🕒 Step 1: Learn Hours! Look at the short red hour hand. What hour does it point to?");
+    } else if (level === "minutes") {
+      // Options are minutes only: :00, :15, :30, :45
+      const options = [":00", ":15", ":30", ":45"];
+      setTimeOptions(options); // Always show all four choices for minutes
+      
+      let positionGuide = "";
+      if (randomMinute === 0) positionGuide = "pointing straight up at 12";
+      if (randomMinute === 15) positionGuide = "pointing right at 3";
+      if (randomMinute === 30) positionGuide = "pointing down at 6";
+      if (randomMinute === 45) positionGuide = "pointing left at 9";
+
+      setFeedback(`⏱️ Step 2: Learn Minutes! The long black minute hand is ${positionGuide}. How many minutes is that?`);
+    } else {
+      // Level 3: Both Together
+      const correctLabel = formatTimeLabel(randomHour, randomMinute);
+      const options = [correctLabel];
+      while (options.length < 4) {
+        const h = Math.floor(Math.random() * 12) + 1;
+        const m = minutesPool[Math.floor(Math.random() * minutesPool.length)];
+        const label = formatTimeLabel(h, m);
+        if (!options.includes(label)) {
+          options.push(label);
+        }
+      }
+      setTimeOptions(options.sort(() => Math.random() - 0.5));
+      setFeedback("⏰ Step 3: Both Together! Read the short red hand for hours, then the long black hand for minutes!");
+    }
   };
 
   // Initialize Comparison
@@ -138,31 +202,61 @@ export default function MeasurementTimeGame({ onScoreUpdate }: MeasurementTimeGa
 
   useEffect(() => {
     if (gameMode === "time") {
-      initClockQuestion();
+      initClockQuestion(timeLevel);
     } else {
       initCompareQuestion();
     }
-  }, [gameMode]);
+  }, [gameMode, timeLevel]);
 
-  const handleTimeSelect = (hour: number) => {
+  const handleTimeSelect = (timeStr: string) => {
     if (isTimeCorrect !== null) return;
-    setSelectedTime(hour);
+    setSelectedTime(timeStr);
 
-    if (hour === clockHour) {
+    let isCorrect = false;
+    if (timeLevel === "hours") {
+      isCorrect = timeStr === `${clockHour}:00`;
+    } else if (timeLevel === "minutes") {
+      isCorrect = timeStr === `:${clockMinute.toString().padStart(2, "0")}`;
+    } else {
+      isCorrect = timeStr === formatTimeLabel(clockHour, clockMinute);
+    }
+
+    if (isCorrect) {
       setIsTimeCorrect(true);
-      setScore(prev => {
-        const newScore = prev + 10;
-        onScoreUpdate(newScore);
-        return newScore;
-      });
+      setScore(prev => prev + 10);
+      onScoreUpdate(score + 10);
       setStreak(prev => prev + 1);
-      setFeedback(`Hoo-hoo! Outstanding! It is exactly ${clockHour} o'clock! ⏰`);
+
+      if (timeLevel === "hours") {
+        setFeedback(`Hoo-hoo! Perfect! The short red hour hand points at ${clockHour}, so it is ${clockHour} o'clock! 🕒`);
+      } else if (timeLevel === "minutes") {
+        let minDescription = "";
+        if (clockMinute === 0) minDescription = "00 minutes (o'clock)";
+        if (clockMinute === 15) minDescription = "15 minutes (Quarter past)";
+        if (clockMinute === 30) minDescription = "30 minutes (Half past)";
+        if (clockMinute === 45) minDescription = "45 minutes (Quarter to)";
+        setFeedback(`Superb! The long black hand shows ${minDescription}! ⏱️`);
+      } else {
+        setFeedback(`Hoo-hoo! Outstanding! It is exactly ${getFriendlyText(clockHour, clockMinute)}! ⏰`);
+      }
       setShowSparkles(true);
       setTimeout(() => setShowSparkles(false), 1500);
     } else {
       setIsTimeCorrect(false);
       setStreak(0);
-      setFeedback(`Oh! Look at the short red hand. It is pointing at ${clockHour}. So it is ${clockHour} o'clock!`);
+      
+      if (timeLevel === "hours") {
+        setFeedback(`Oh! Look closely. The short red hour hand is pointing at ${clockHour}. So it is ${clockHour}:00!`);
+      } else if (timeLevel === "minutes") {
+        let guide = "";
+        if (clockMinute === 0) guide = "pointing at 12, which is :00";
+        if (clockMinute === 15) guide = "pointing at 3, which is :15";
+        if (clockMinute === 30) guide = "pointing at 6, which is :30";
+        if (clockMinute === 45) guide = "pointing at 9, which is :45";
+        setFeedback(`Not quite! The long black minute hand is ${guide}!`);
+      } else {
+        setFeedback(`Oh! Look closely. The red hour hand is past ${clockHour}, and the black minute hand shows ${clockMinute} min. It is ${formatTimeLabel(clockHour, clockMinute)}!`);
+      }
     }
   };
 
@@ -172,11 +266,8 @@ export default function MeasurementTimeGame({ onScoreUpdate }: MeasurementTimeGa
 
     if (choice === compareQuest.correctAnswer) {
       setIsCompareCorrect(true);
-      setScore(prev => {
-        const newScore = prev + 10;
-        onScoreUpdate(newScore);
-        return newScore;
-      });
+      setScore(prev => prev + 10);
+      onScoreUpdate(score + 10);
       setStreak(prev => prev + 1);
       setFeedback(`Hoo-hoo! Splendid! You are correct. ${compareQuest.hint} 🌟`);
       setShowSparkles(true);
@@ -189,8 +280,8 @@ export default function MeasurementTimeGame({ onScoreUpdate }: MeasurementTimeGa
   };
 
   // SVG Clock Hand Rotations
-  const hourAngle = (clockHour * 30); // 360 / 12 = 30 deg per hour
-  const minuteAngle = 0; // Always o'clock, so pointing to 12 (0 deg)
+  const hourAngle = (clockHour * 30) + (clockMinute * 0.5); // 360 / 12 = 30 deg per hour, plus slightly offset by minutes
+  const minuteAngle = clockMinute * 6; // 360 / 60 = 6 deg per minute
 
   return (
     <div className="bg-white rounded-3xl border-4 border-rose-200 p-6 shadow-xl relative overflow-hidden" id="measurements-game-container">
@@ -211,112 +302,193 @@ export default function MeasurementTimeGame({ onScoreUpdate }: MeasurementTimeGa
         )}
       </AnimatePresence>
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-rose-100 pb-4 mb-6">
-        <div>
-          <h2 className="text-2xl font-bold text-rose-800 flex items-center gap-2 font-sans">
-            <span className="text-3xl">⏰</span> Sunny's Day Tracker
-          </h2>
-          <p className="text-sm text-gray-500 font-sans">ICSE Mathematics • Reading Clocks & Comparing Sizes/Weights</p>
+      {/* Header with only Score and Streak */}
+      <div className="flex items-center justify-end gap-3 border-b border-rose-100 pb-3 mb-4">
+        <div className="bg-rose-100 px-4 py-1.5 rounded-full font-bold text-rose-900 text-sm flex items-center gap-1 font-sans">
+          <Star className="w-4 h-4 fill-rose-500 text-rose-500" />
+          <span>Score: {score}</span>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="bg-rose-100 px-4 py-2 rounded-full font-bold text-rose-900 text-sm flex items-center gap-1 font-sans">
-            <Star className="w-4 h-4 fill-rose-500 text-rose-500" />
-            <span>Score: {score}</span>
+        {streak > 0 && (
+          <div className="bg-red-100 px-3 py-1 rounded-full font-bold text-red-700 text-xs animate-bounce font-sans">
+            🔥 Streak: {streak}
           </div>
-          {streak > 0 && (
-            <div className="bg-red-100 px-3 py-1 rounded-full font-bold text-red-700 text-xs animate-bounce font-sans">
-              🔥 Streak: {streak}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Mode selectors */}
-      <div className="flex gap-2 mb-6">
-        <button
-          onClick={() => setGameMode("time")}
-          className={`flex-1 py-3 px-4 rounded-2xl font-bold text-sm transition-all font-sans cursor-pointer ${
-            gameMode === "time"
-              ? "bg-rose-500 text-white shadow-md border-b-4 border-rose-700"
-              : "bg-rose-50 text-rose-800 hover:bg-rose-100 border-b-4 border-transparent"
-          }`}
-          id="btn-mode-time"
-        >
-          ⏰ Tell the Time
-        </button>
-        <button
-          onClick={() => setGameMode("measurement")}
-          className={`flex-1 py-3 px-4 rounded-2xl font-bold text-sm transition-all font-sans cursor-pointer ${
-            gameMode === "measurement"
-              ? "bg-rose-500 text-white shadow-md border-b-4 border-rose-700"
-              : "bg-rose-50 text-rose-800 hover:bg-rose-100 border-b-4 border-transparent"
-          }`}
-          id="btn-mode-measure"
-        >
-          ⚖️ Compare (Heavy / Long)
-        </button>
+        )}
       </div>
 
       {/* Game Content */}
       {gameMode === "time" ? (
         <div className="space-y-6">
+          {/* Level Selector with playful design */}
+          <div className="bg-amber-50/50 p-2 sm:p-3 rounded-2xl border border-amber-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <span className="text-xs font-black text-amber-800 uppercase tracking-widest font-mono pl-1">🎓 Learning Progression:</span>
+            <div className="grid grid-cols-3 gap-1.5 w-full sm:w-auto">
+              <button
+                onClick={() => setTimeLevel("hours")}
+                className={`py-2 px-3 rounded-xl font-bold text-xs transition-all cursor-pointer text-center border-b-2 ${
+                  timeLevel === "hours"
+                    ? "bg-amber-500 text-white border-amber-700 shadow-xs font-black"
+                    : "bg-white text-amber-800 border-amber-200 hover:bg-amber-100/30"
+                }`}
+                id="btn-level-hours"
+              >
+                🕒 1. Hours Only
+              </button>
+              <button
+                onClick={() => setTimeLevel("minutes")}
+                className={`py-2 px-3 rounded-xl font-bold text-xs transition-all cursor-pointer text-center border-b-2 ${
+                  timeLevel === "minutes"
+                    ? "bg-amber-500 text-white border-amber-700 shadow-xs font-black"
+                    : "bg-white text-amber-800 border-amber-200 hover:bg-amber-100/30"
+                }`}
+                id="btn-level-minutes"
+              >
+                ⏱️ 2. Minutes Only
+              </button>
+              <button
+                onClick={() => setTimeLevel("both")}
+                className={`py-2 px-3 rounded-xl font-bold text-xs transition-all cursor-pointer text-center border-b-2 ${
+                  timeLevel === "both"
+                    ? "bg-amber-500 text-white border-amber-700 shadow-xs font-black"
+                    : "bg-white text-amber-800 border-amber-200 hover:bg-amber-100/30"
+                }`}
+                id="btn-level-both"
+              >
+                ⏰ 3. Both Together
+              </button>
+            </div>
+          </div>
+
           {/* Clock SVG Canvas */}
-          <div className="bg-rose-50/50 rounded-2xl border border-rose-100 p-6 flex flex-col items-center justify-center min-h-[220px]">
-            <div className="relative w-44 h-44 bg-white rounded-full border-8 border-rose-400 flex items-center justify-center shadow-lg">
-              {/* Outer rim minute ticks */}
-              <div className="absolute inset-2 border-2 border-rose-100 rounded-full" />
-              
-              {/* Clock Numbers */}
-              {[12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((num, idx) => {
-                const angle = (idx * 30) * (Math.PI / 180);
-                const x = 58 * Math.sin(angle);
-                const y = -58 * Math.cos(angle);
-                return (
-                  <span
-                    key={num}
-                    className="absolute text-sm font-black text-rose-900 font-sans"
-                    style={{ transform: `translate(${x}px, ${y}px)` }}
-                  >
-                    {num}
-                  </span>
-                );
-              })}
+          <div className="bg-rose-50/50 rounded-3xl border border-rose-100 p-8 flex flex-col items-center justify-center min-h-[300px]">
+            <div className="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center">
+              <svg viewBox="0 0 200 200" className="w-full h-full drop-shadow-xl select-none">
+                {/* Clock shadow effect */}
+                <circle cx="100" cy="100" r="92" fill="#ffe4e6" />
+                
+                {/* Clock outer rim */}
+                <circle cx="100" cy="100" r="90" fill="#ffffff" stroke="#fb7185" strokeWidth="6" />
+                
+                {/* Clock inner ring */}
+                <circle cx="100" cy="100" r="78" fill="none" stroke="#fecdd3" strokeWidth="2" strokeDasharray="3,3" />
 
-              {/* Center Pin */}
-              <div className="absolute w-4 h-4 bg-rose-700 rounded-full z-20 shadow-sm" />
+                {/* Clock Hour Ticks */}
+                {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => {
+                  const angle = (i * 30) * (Math.PI / 180);
+                  const isMain = i % 3 === 0;
+                  const length = isMain ? 10 : 6;
+                  const x1 = 100 + (78 - length) * Math.sin(angle);
+                  const y1 = 100 - (78 - length) * Math.cos(angle);
+                  const x2 = 100 + 78 * Math.sin(angle);
+                  const y2 = 100 - 78 * Math.cos(angle);
+                  return (
+                    <line
+                      key={i}
+                      x1={x1}
+                      y1={y1}
+                      x2={x2}
+                      y2={y2}
+                      stroke={isMain ? "#e11d48" : "#fda4af"}
+                      strokeWidth={isMain ? "3.5" : "2"}
+                      strokeLinecap="round"
+                    />
+                  );
+                })}
 
-              {/* Minute Hand (pointing to 12) */}
-              <div
-                className="absolute w-1.5 h-16 bg-gray-700 origin-bottom bottom-[84px] rounded-full z-10"
-                style={{ transform: `rotate(${minuteAngle}deg)` }}
-              />
+                {/* Clock Numbers */}
+                {[12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((num, idx) => {
+                  const angle = (idx * 30) * (Math.PI / 180);
+                  const isMain = num % 3 === 0;
+                  const radius = 62;
+                  const x = 100 + radius * Math.sin(angle);
+                  const y = 100 - radius * Math.cos(angle);
+                  
+                  return (
+                    <text
+                      key={num}
+                      x={x}
+                      y={y + 1} /* slight offset to align baseline */
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      className={`font-sans font-black select-none ${
+                        isMain ? "text-[21px] fill-rose-950" : "text-[16px] fill-rose-900"
+                      }`}
+                    >
+                      {num}
+                    </text>
+                  );
+                })}
 
-              {/* Hour Hand */}
-              <motion.div
-                animate={{ rotate: hourAngle }}
-                transition={{ type: "spring", stiffness: 100 }}
-                className="absolute w-2 h-11 bg-rose-600 origin-bottom bottom-[84px] rounded-full z-15"
-                style={{ transform: `rotate(${hourAngle}deg)` }}
-              />
+                {/* Center Pin glow */}
+                <circle cx="100" cy="100" r="10" fill="#f43f5e" opacity="0.15" />
+
+                {/* Hands */}
+                {/* Minute Hand (long, black/slate) wrapped in a natively rotated group to prevent alignment shift */}
+                <g
+                  transform={`rotate(${minuteAngle}, 100, 100)`}
+                  className={`transition-opacity duration-300 ${timeLevel === "hours" ? "opacity-15" : "opacity-100"}`}
+                  style={{ transition: "transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)" }}
+                >
+                  <line
+                    x1="100"
+                    y1="100"
+                    x2="100"
+                    y2="34"
+                    stroke="#1e293b"
+                    strokeWidth={timeLevel === "minutes" ? "6" : "4.5"}
+                    strokeLinecap="round"
+                  />
+                </g>
+
+                {/* Hour Hand (short, red) wrapped in a natively rotated group to prevent alignment shift */}
+                <g
+                  transform={`rotate(${hourAngle}, 100, 100)`}
+                  className={`transition-opacity duration-300 ${timeLevel === "minutes" ? "opacity-20" : "opacity-100"}`}
+                  style={{ transition: "transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)" }}
+                >
+                  <line
+                    x1="100"
+                    y1="100"
+                    x2="100"
+                    y2="52"
+                    stroke="#e11d48"
+                    strokeWidth={timeLevel === "hours" ? "8" : "5.5"}
+                    strokeLinecap="round"
+                  />
+                </g>
+
+                {/* Center Pin Cap */}
+                <circle cx="100" cy="100" r="7" fill="#be123c" stroke="#ffffff" strokeWidth="2.5" />
+                <circle cx="100" cy="100" r="2" fill="#ffffff" />
+              </svg>
             </div>
             
-            <p className="text-xs text-rose-800/70 font-sans font-bold mt-4 flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5" />
-              <span>Tip: The short red hand is pointing to {clockHour}!</span>
+            <p className="text-xs text-rose-800/70 font-sans font-semibold mt-4 flex items-center justify-center text-center gap-1.5 bg-rose-100/50 py-1.5 px-4 rounded-full max-w-sm">
+              <Clock className="w-3.5 h-3.5 text-rose-600 animate-pulse shrink-0" />
+              <span>
+                {timeLevel === "hours" && "Focus on the short red hand! It points to the hour."}
+                {timeLevel === "minutes" && "Focus on the long black hand! It points to the minutes."}
+                {timeLevel === "both" && `Red hand is the hour (${clockHour}). Black hand is the minutes (${clockMinute} min)!`}
+              </span>
             </p>
           </div>
 
           {/* Feedback bar */}
-          <div className="text-center py-2 px-4 rounded-xl bg-rose-50 border border-rose-100 text-rose-900 font-bold font-sans">
+          <div className="text-center py-2 px-4 rounded-xl bg-rose-50 border border-rose-100 text-rose-900 font-bold font-sans animate-fade-in">
             {feedback}
           </div>
 
           {/* Clock options */}
-          <div className="grid grid-cols-4 gap-3">
-            {timeOptions.map((hour) => {
-              const isSelected = selectedTime === hour;
-              const isThisCorrect = hour === clockHour;
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {timeOptions.map((timeStr) => {
+              const isSelected = selectedTime === timeStr;
+              let isThisCorrect = false;
+              if (timeLevel === "hours") {
+                isThisCorrect = timeStr === `${clockHour}:00`;
+              } else if (timeLevel === "minutes") {
+                isThisCorrect = timeStr === `:${clockMinute.toString().padStart(2, "0")}`;
+              } else {
+                isThisCorrect = timeStr === formatTimeLabel(clockHour, clockMinute);
+              }
 
               let btnStyle = "bg-rose-50 hover:bg-rose-100 border-rose-200 text-rose-950";
               if (isTimeCorrect !== null) {
@@ -331,13 +503,13 @@ export default function MeasurementTimeGame({ onScoreUpdate }: MeasurementTimeGa
 
               return (
                 <button
-                  key={hour}
+                  key={timeStr}
                   disabled={isTimeCorrect !== null}
-                  onClick={() => handleTimeSelect(hour)}
-                  className={`py-4 rounded-2xl font-black text-xl border-b-4 transition-all cursor-pointer font-sans ${btnStyle}`}
-                  id={`btn-time-opt-${hour}`}
+                  onClick={() => handleTimeSelect(timeStr)}
+                  className={`py-3.5 rounded-2xl font-black text-lg sm:text-xl border-b-4 transition-all cursor-pointer font-sans ${btnStyle}`}
+                  id={`btn-time-opt-${timeStr.replace(":", "-")}`}
                 >
-                  {hour}:00
+                  {timeStr}
                 </button>
               );
             })}
@@ -347,12 +519,12 @@ export default function MeasurementTimeGame({ onScoreUpdate }: MeasurementTimeGa
           {isTimeCorrect !== null && (
             <div className="flex justify-center">
               <button
-                onClick={initClockQuestion}
+                onClick={() => initClockQuestion(timeLevel)}
                 className="flex items-center gap-2 bg-emerald-500 text-white hover:bg-emerald-600 font-bold px-8 py-3.5 rounded-full shadow-md shadow-emerald-500/20 transition-all font-sans cursor-pointer"
                 id="btn-time-next"
               >
                 <RefreshCw className="w-5 h-5" />
-                <span>Next Clock!</span>
+                <span>Next Question!</span>
               </button>
             </div>
           )}

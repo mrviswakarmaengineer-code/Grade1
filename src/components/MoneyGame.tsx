@@ -86,11 +86,8 @@ export default function MoneyGame({ onScoreUpdate }: MoneyGameProps) {
   const handleCheckPayment = () => {
     if (totalPaid === activeSweet.price) {
       setPaymentStatus("correct");
-      setScore(prev => {
-        const newScore = prev + 15;
-        onScoreUpdate(newScore);
-        return newScore;
-      });
+      setScore(prev => prev + 15);
+      onScoreUpdate(score + 15);
       setStreak(prev => prev + 1);
       setFeedback(`Hoo-hoo! Perfect payment! You bought a tasty ${activeSweet.name} for ₹${activeSweet.price}! Yum-yum! 🍬`);
       setShowSparkles(true);
@@ -129,7 +126,7 @@ export default function MoneyGame({ onScoreUpdate }: MoneyGameProps) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-emerald-100 pb-4 mb-6">
         <div>
           <h2 className="text-2xl font-bold text-emerald-800 flex items-center gap-2 font-sans">
-            <span className="text-3xl">🪙</span> Gigi's Sweet Shop
+            <span className="text-3xl">🪙</span> Sidharth's Sweet Shop
           </h2>
           <p className="text-sm text-gray-500 font-sans">ICSE Mathematics • Identifying Coins & Making Small Payments</p>
         </div>

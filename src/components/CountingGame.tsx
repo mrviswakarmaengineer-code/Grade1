@@ -47,7 +47,7 @@ export default function CountingGame({ onScoreUpdate }: CountingGameProps) {
       }
     }
     setCountingOptions(options.sort(() => Math.random() - 0.5));
-    setFeedback("Count the delicious mangoes on Gigi's mango tree!");
+    setFeedback("Count the delicious mangoes on Sidharth's mango tree!");
   };
 
   // Initialize Place Value Question
@@ -78,11 +78,8 @@ export default function CountingGame({ onScoreUpdate }: CountingGameProps) {
     
     if (option === mangoCount) {
       setCountingCorrect(true);
-      setScore(prev => {
-        const newScore = prev + 10;
-        onScoreUpdate(newScore);
-        return newScore;
-      });
+      setScore(prev => prev + 10);
+      onScoreUpdate(score + 10);
       setStreak(prev => prev + 1);
       setFeedback("Hoo-hoo! Splendid! That is exactly " + mangoCount + " mangoes! You got it! 🌟");
       setShowSparkles(true);
@@ -103,11 +100,8 @@ export default function CountingGame({ onScoreUpdate }: CountingGameProps) {
 
     if (isTensOk && isOnesOk && isTotalOk) {
       setPlaceValueCorrect(true);
-      setScore(prev => {
-        const newScore = prev + 15;
-        onScoreUpdate(newScore);
-        return newScore;
-      });
+      setScore(prev => prev + 15);
+      onScoreUpdate(score + 15);
       setStreak(prev => prev + 1);
       setFeedback(`Hoo-hoo! Marvelous! ${tensCount} Tens and ${onesCount} Ones make ${tensCount * 10 + onesCount}! Superb math! 🌟`);
       setShowSparkles(true);
@@ -160,10 +154,10 @@ export default function CountingGame({ onScoreUpdate }: CountingGameProps) {
       </div>
 
       {/* Mode Selectors */}
-      <div className="flex gap-2 mb-6">
+      <div className="flex flex-col sm:flex-row gap-2 mb-6">
         <button
           onClick={() => setGameMode("counting")}
-          className={`flex-1 py-3 px-4 rounded-2xl font-bold text-sm transition-all font-sans cursor-pointer ${
+          className={`flex-1 py-3 px-4 rounded-2xl font-bold text-sm transition-all font-sans cursor-pointer text-center ${
             gameMode === "counting"
               ? "bg-amber-500 text-white shadow-md shadow-amber-500/30 border-b-4 border-amber-700"
               : "bg-amber-50 text-amber-800 hover:bg-amber-100 border-b-4 border-transparent"
@@ -174,7 +168,7 @@ export default function CountingGame({ onScoreUpdate }: CountingGameProps) {
         </button>
         <button
           onClick={() => setGameMode("placeValue")}
-          className={`flex-1 py-3 px-4 rounded-2xl font-bold text-sm transition-all font-sans cursor-pointer ${
+          className={`flex-1 py-3 px-4 rounded-2xl font-bold text-sm transition-all font-sans cursor-pointer text-center ${
             gameMode === "placeValue"
               ? "bg-amber-500 text-white shadow-md shadow-amber-500/30 border-b-4 border-amber-700"
               : "bg-amber-50 text-amber-800 hover:bg-amber-100 border-b-4 border-transparent"
@@ -238,9 +232,9 @@ export default function CountingGame({ onScoreUpdate }: CountingGameProps) {
               </AnimatePresence>
             </div>
 
-            {/* Gigi's encouragement box */}
+            {/* Sidharth's encouragement box */}
             <div className="absolute bottom-3 right-3 bg-white/90 px-3 py-1 rounded-full border border-emerald-200 shadow-sm flex items-center gap-1.5 text-xs text-emerald-800 font-bold font-sans">
-              <span>🦉 Gigi says:</span>
+              <span>🦉 Sidharth says:</span>
               <span className="animate-pulse">Tap the mangoes to count!</span>
             </div>
           </div>

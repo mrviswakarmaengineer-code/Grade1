@@ -88,7 +88,7 @@ export default function WorksheetGenerator() {
           {loading ? (
             <>
               <Sparkles className="w-5 h-5 animate-spin text-amber-300" />
-              <span>Gigi is writing word problems...</span>
+              <span>Sidharth is writing word problems...</span>
             </>
           ) : (
             <>
@@ -132,23 +132,23 @@ export default function WorksheetGenerator() {
             id="printed-worksheet-area"
           >
             {/* Control panel for worksheet */}
-            <div className="flex flex-wrap gap-2 items-center justify-between bg-slate-100 p-3 rounded-xl print:hidden">
+            <div className="flex flex-col sm:flex-row gap-3 items-center justify-between bg-slate-100 p-3 rounded-xl print:hidden">
               <span className="text-xs font-bold text-slate-700 font-sans flex items-center gap-1">
                 <FileText className="w-4 h-4 text-slate-500" />
                 <span>Worksheet Ready!</span>
               </span>
-              <div className="flex gap-2">
+              <div className="flex flex-col xs:flex-row gap-2 w-full sm:w-auto">
                 <button
                   onClick={() => setShowAnswers(!showAnswers)}
-                  className="bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 font-bold px-4 py-2 rounded-lg text-xs flex items-center gap-1.5 cursor-pointer"
+                  className="bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 font-bold px-3 py-2 rounded-lg text-xs flex items-center justify-center gap-1.5 cursor-pointer flex-1 sm:flex-initial"
                   id="btn-worksheet-toggle-ans"
                 >
                   {showAnswers ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  <span>{showAnswers ? "Hide Answer Key" : "Show Parent Answer Key"}</span>
+                  <span>{showAnswers ? "Hide Answer Key" : "Show Answer Key"}</span>
                 </button>
                 <button
                   onClick={handlePrint}
-                  className="bg-slate-800 hover:bg-slate-950 text-white font-bold px-4 py-2 rounded-lg text-xs flex items-center gap-1.5 cursor-pointer"
+                  className="bg-slate-800 hover:bg-slate-950 text-white font-bold px-3 py-2 rounded-lg text-xs flex items-center justify-center gap-1.5 cursor-pointer flex-1 sm:flex-initial"
                   id="btn-worksheet-print"
                 >
                   <Printer className="w-4 h-4" />
@@ -196,7 +196,7 @@ export default function WorksheetGenerator() {
                       <span>My Answer: [ ____________________ ]</span>
                       <span className="text-[10px]">Show working here</span>
                     </div>
-                    <p className="text-[11px] text-amber-800 italic ml-4 font-sans font-semibold">💡 Gigi's Hint: {q.hint}</p>
+                    <p className="text-[11px] text-amber-800 italic ml-4 font-sans font-semibold">💡 Sidharth's Hint: {q.hint}</p>
                   </div>
                 ))}
               </div>
